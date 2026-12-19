@@ -20,8 +20,8 @@ These docs describe the contract between plugins and the `@vibecontrols/agent` r
 
 - Website: <https://vibecontrols.com>
 - Docs site: <https://docs.vibecontrols.com>
-- Plugin SDK: <https://github.com/algoshred/vibecontrols-plugin-sdk>
-- All plugins: <https://github.com/algoshred?q=vibe-plugin-&type=all>
+- Plugin SDK: <https://github.com/BurdenOff/vibecontrols-plugin-sdk>
+- All plugins: <https://github.com/BurdenOff?q=vibe-plugin-&type=all>
 - Maintainer: **Vignesh T.V** — <https://github.com/tvvignesh>
 
 Released under the [MIT License](../../LICENSE).
