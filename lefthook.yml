@@ -3,6 +3,11 @@
 # Install: bun add -d lefthook && bunx lefthook install
 
 # >>> boff managed (do not edit)
+pre-commit:
+  commands:
+    boff-staged:
+      run: ./node_modules/.bin/boff staged
+
 pre-push:
   commands:
     sanity:
