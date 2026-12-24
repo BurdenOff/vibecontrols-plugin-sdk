@@ -258,7 +258,7 @@ See `templates/plugin-scaffold.md` for the recommended layout.
 
 ## Contributing
 
-The toolchain is Bun 1.4.4 (`.bun-version`) with
+The toolchain is Bun 1.5.0 (`.bun-version`) with
 [`@burdenoff/toolchain`](https://www.npmjs.com/package/@burdenoff/toolchain)
 (the `boff` CLI, the shared tsconfig and ESLint profiles).
 
