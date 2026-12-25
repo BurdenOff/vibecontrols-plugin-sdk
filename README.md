@@ -202,20 +202,13 @@ const data = await client.get<{ ok: boolean }>("/v1/status");
 ### `agent-client` — reach the local agent from a plugin's CLI commands
 
 ```ts
-import {
-  agentRequest,
-  resolveAgentTarget,
-} from "@vibecontrols/plugin-sdk/agent-client";
+import { agentRequest, resolveAgentTarget } from "@vibecontrols/plugin-sdk/agent-client";
 
 // In onCliSetup(program, hostServices), for a command with --agent-url:
 const target = await resolveAgentTarget(opts, hostServices);
-const data = await agentRequest<{ status: Status }>(
-  target,
-  "GET",
-  "/backup/status",
-  undefined,
-  { pluginPackage: "@vibecontrols/vibe-plugin-agent-backup" },
-);
+const data = await agentRequest<{ status: Status }>(target, "GET", "/backup/status", undefined, {
+  pluginPackage: "@vibecontrols/vibe-plugin-agent-backup",
+});
 ```
 
 The agent URL comes from `--agent-url`, `AGENT_BASE_URL` / `AGENT_URL`, the host CLI, else `http://localhost:3005`. The key comes from `AGENT_API_KEY` (or the older `VIBE_AGENT_API_KEY`), else the host CLI (`static-api-key:<url>` on agents that serve per-URL keys, else `static-api-key`); a remote URL never gets the local key. Paths are profile-scoped (`/api/profiles/<profile>/...`), and every failure (no agent, 401/403, plugin not loaded, non-JSON, the agent's own error) says what to do next.
@@ -262,24 +255,50 @@ const hs = createMockHostServices({ getAgentVersion: () => "test" });
 const ctx = createMockProfileContext();
 ```
 
+## Start a new plugin
+
+Render the SDK's starter (`@vibecontrols/plugin-sdk/starter`) with `renderPluginStarter`. It writes a Bun project under your own package name that depends on the current SDK, with a plugin that logs a start line (no telemetry), a test using `@vibecontrols/plugin-sdk/testing`, and `sign` / `prepublishOnly` scripts for `vibe plugin key sign`. The SDK's CI builds a project from the starter and runs its checks on every change.
+
+```ts
+import { renderPluginStarter } from "@vibecontrols/plugin-sdk/starter";
+
+for (const file of renderPluginStarter({
+  packageName: "@acme/vibe-plugin-hello",
+  pluginName: "hello",
+})) {
+  await Bun.write(`vibe-plugin-hello/${file.path}`, file.content);
+}
+```
+
+```bash
+cd vibe-plugin-hello && bun install && bun run sanity
+```
+
+`vibe plugin create --package-name`, which renders this same starter from the CLI, arrives with a later agent release (BOFF-23576). Until then, use `renderPluginStarter` as shown above.
+
+A released agent runs a plugin outside `@vibecontrols/*` only when it is signed with a key the person at the machine trusted (`vibe plugin key trust`). See https://docs.vibecontrols.com/developers/building-a-custom-plugin.
+
 ## Compatibility Matrix
 
-| SDK version  | Agent version  | Plugin contract             |
-| ------------ | -------------- | --------------------------- |
-| `2026.509.x` | `>=2026.509.1` | v2 (`createPlugin` factory) |
+| SDK version                | Agent version                                           | Plugin contract             |
+| -------------------------- | ------------------------------------------------------- | --------------------------- |
+| `2026.509.1` and later     | `2026.509.1` and later                                  | v2 (`createPlugin` factory) |
+| Releases with `./starter`  | Any agent with contract v2                              | v2                          |
+| Customer plugins (any SDK) | `2026.1225.4` and later (`vibe plugin key`, BOFF-25818) | v2, signed by your own key  |
+
+`TelemetryEmitter.attachHostServices` and `./starter` arrive in the same SDK release (BOFF-23576).
 
 ## Boilerplate
 
-Downstream plugins can extend the shared configs in `boilerplate/`:
+First-party plugins extend the shared configs in `boilerplate/`:
 
 - `tsconfig.base.json` — strict TS + ESM
 - `eslint.config.base.js` — no-any, no-eslint-disable, max-warnings 0
 - `lefthook.base.yml` — the `boff` managed git hooks: staged format and lint on commit, fast sanity checks on push
 - `bunfig.toml` — npm scope wiring
 - `.github/workflows/release.template.yml` — CalVer publish pipeline
-- `package.template.json` — minimal starter package.json
 
-See `templates/plugin-scaffold.md` for the recommended layout.
+New plugins start from the starter above, not from these files.
 
 ## Contributing
 

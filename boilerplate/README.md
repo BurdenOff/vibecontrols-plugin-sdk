@@ -8,21 +8,11 @@ Extends-able starters for `@vibecontrols/vibe-plugin-*` packages. Copy or extend
 | `eslint.config.base.js`                  | No `any`, no `@ts-ignore`, no `eslint-disable`. Spread into your config. |
 | `lefthook.base.yml`                      | Managed git hooks: `boff staged` on commit, `boff sanity --pre-push`.    |
 | `bunfig.toml`                            | npm scope wiring for `@burdenoff` + `@vibecontrols`.                     |
-| `package.template.json`                  | Minimal `package.json` starter.                                          |
 | `.github/workflows/release.template.yml` | CalVer release pipeline (npmjs).                                         |
 
 ## Quick start
 
-```bash
-mkdir vibe-plugin-myplugin && cd vibe-plugin-myplugin
-cp ../vibecontrols-plugin-sdk/boilerplate/package.template.json package.json
-cp ../vibecontrols-plugin-sdk/boilerplate/bunfig.toml ./
-cp ../vibecontrols-plugin-sdk/boilerplate/lefthook.base.yml lefthook.yml
-mkdir -p .github/workflows
-cp ../vibecontrols-plugin-sdk/boilerplate/.github/workflows/release.template.yml .github/workflows/release.yml
-bun install
-bunx lefthook install
-```
+A new plugin starts from the SDK starter: call `renderPluginStarter` from `@vibecontrols/plugin-sdk/starter` (see the SDK README). `vibe plugin create --package-name`, which renders the same starter from the CLI, arrives with a later agent release. The files below are for first-party plugins that share the team's lint and hook setup.
 
 Then point your `tsconfig.json` and `eslint.config.js` at the bases:
 

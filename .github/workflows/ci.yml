@@ -83,3 +83,36 @@ jobs:
 
       - name: Sanity
         run: bun run sanity
+
+  starter:
+    # BOFF-23576: build a plugin from the starter against this SDK and run the
+    # starter's own sanity (format, bun check, bun test, build). A push to main
+    # is also an SDK release, so every release is checked.
+    name: Starter project
+    # A public repository: the self-hosted ARC runner groups refuse it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: ${{ github.event_name == 'pull_request' }}
+
+      # The check packs the SDK with `npm pack`, as a release does.
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build the SDK
+        run: bun run build
+
+      - name: Build and check a plugin from the starter
+        run: bun run starter:check

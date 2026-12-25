@@ -7,6 +7,7 @@ const entries = [
   "src/cli/index.ts",
   "src/routes/index.ts",
   "src/telemetry/index.ts",
+  "src/starter/index.ts",
   "src/log/index.ts",
   "src/storage/index.ts",
   "src/config/index.ts",
