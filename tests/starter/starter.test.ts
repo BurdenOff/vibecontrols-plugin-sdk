@@ -61,8 +61,11 @@ describe("renderPluginStarter (BOFF-23576)", () => {
   it("explains how to sign and trust the plugin", () => {
     const readme = file(files, "README.md");
     expect(readme).toContain(
-      'vibe plugin key trust ~/.vibe-plugin-keys/<id>.public.pem --scope "@acme/*"',
+      'vibe plugin key trust ~/.vibe-plugin-keys/acme.public.pem --scope "@acme/*"',
     );
+    expect(readme).toContain("bun run build && bun run sign");
+    expect(readme).not.toContain("VIBE_PLUGIN_SIGNING_KEY_FILE");
+    expect(readme).toContain("Bun](https://bun.sh) 1.4.4 or later");
     expect(readme).toContain("hello plugin started");
   });
 
@@ -82,7 +85,15 @@ describe("renderPluginStarter (BOFF-23576)", () => {
     expect(pkg.devDependencies["@vibecontrols/plugin-sdk"]).toBe("^2026.1225.9");
     expect(file(out, "src/index.ts")).toContain('tags: ["cli"]');
     expect(file(out, "src/index.ts")).not.toContain("line */ two\n");
-    expect(file(out, "README.md")).toContain('--scope "vibe-plugin-solo"');
+    const readme = file(out, "README.md");
+    // Unscoped: the key is named after the plugin and given to sign explicitly.
+    expect(readme).toContain("vibe plugin key generate solo");
+    expect(readme).toContain(
+      "export VIBE_PLUGIN_SIGNING_KEY_FILE=~/.vibe-plugin-keys/solo.private.pem",
+    );
+    expect(readme).toContain(
+      'vibe plugin key trust ~/.vibe-plugin-keys/solo.public.pem --scope "vibe-plugin-solo"',
+    );
   });
 
   it("refuses names it cannot publish or load", () => {
