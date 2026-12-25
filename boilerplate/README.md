@@ -6,7 +6,7 @@ Extends-able starters for `@vibecontrols/vibe-plugin-*` packages. Copy or extend
 | ---------------------------------------- | ------------------------------------------------------------------------ |
 | `tsconfig.base.json`                     | Strict TS + ESM, ES2022, declaration emit. `extends` from your tsconfig. |
 | `eslint.config.base.js`                  | No `any`, no `@ts-ignore`, no `eslint-disable`. Spread into your config. |
-| `lefthook.base.yml`                      | Pre-push sanity gate.                                                    |
+| `lefthook.base.yml`                      | Managed git hooks: `boff staged` on commit, `boff sanity --pre-push`.    |
 | `bunfig.toml`                            | npm scope wiring for `@burdenoff` + `@vibecontrols`.                     |
 | `package.template.json`                  | Minimal `package.json` starter.                                          |
 | `.github/workflows/release.template.yml` | CalVer release pipeline (npmjs).                                         |
@@ -21,6 +21,7 @@ cp ../vibecontrols-plugin-sdk/boilerplate/lefthook.base.yml lefthook.yml
 mkdir -p .github/workflows
 cp ../vibecontrols-plugin-sdk/boilerplate/.github/workflows/release.template.yml .github/workflows/release.yml
 bun install
+bunx lefthook install
 ```
 
 Then point your `tsconfig.json` and `eslint.config.js` at the bases:

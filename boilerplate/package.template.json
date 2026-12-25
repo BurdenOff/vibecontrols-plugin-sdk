@@ -25,16 +25,19 @@
     "test": "bun test tests/**/*.test.ts",
     "clean": "rimraf dist .eslintcache",
     "prebuild": "bun run clean",
-    "sanity": "bun run format:check && bun run lint:sanity && bun run type:check && bun run test && bun run build"
+    "sanity": "boff sanity",
+    "sanity:force": "boff sanity --force"
   },
   "dependencies": {
     "@vibecontrols/plugin-sdk": "^2026.509.1"
   },
   "devDependencies": {
+    "@burdenoff/toolchain": "2026.1224.5",
     "@eslint/js": "^10.0.1",
     "@types/bun": "^1.3.9",
     "eslint": "^10.0.1",
     "globals": "^17.3.0",
+    "lefthook": "^2.2.4",
     "prettier": "^3.8.1",
     "rimraf": "^6.1.3",
     "tsup": "^8.5.0",
@@ -48,5 +51,9 @@
   "peerDependenciesMeta": {
     "elysia": { "optional": true },
     "commander": { "optional": true }
-  }
+  },
+  "boff": {
+    "type": "plugin"
+  },
+  "trustedDependencies": ["lefthook"]
 }
