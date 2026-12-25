@@ -152,6 +152,22 @@ export interface AgentRequestOptions {
 
 type AgentMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+/**
+ * The agent answered, but with an error status. `status` and the parsed
+ * `body` (undefined when it was not JSON) let a command act on the agent's
+ * own error code, for example a different exit code for a conflict.
+ */
+export class AgentRequestError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(message: string, status: number, body: unknown) {
+    super(message);
+    this.name = "AgentRequestError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
 interface AgentAnswer {
   /** The parsed JSON body, or undefined when the body was empty. */
   parsed: unknown;
@@ -190,11 +206,6 @@ async function sendAgentRequest(
     }
     throw err;
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new Error(
-      `The agent at ${target.baseUrl} refused the request (${res.status}). Run the command on the agent's machine as the user who started it, or set AGENT_API_KEY to the key shown by \`vibe key show --show-secret\`.`,
-    );
-  }
   const text = await res.text().catch(() => "");
   let parsed: unknown;
   try {
@@ -202,9 +213,18 @@ async function sendAgentRequest(
   } catch {
     parsed = undefined;
   }
+  if (res.status === 401 || res.status === 403) {
+    throw new AgentRequestError(
+      `The agent at ${target.baseUrl} refused the request (${res.status}). Run the command on the agent's machine as the user who started it, or set AGENT_API_KEY to the key shown by \`vibe key show --show-secret\`.`,
+      res.status,
+      parsed,
+    );
+  }
   if (res.status === 404 && opts.pluginPackage && parsed === undefined) {
-    throw new Error(
+    throw new AgentRequestError(
       `The agent at ${target.baseUrl} does not serve ${apiPath}. Install the plugin with \`vibe plugin install ${opts.pluginPackage}\`, then restart the agent with \`vibe restart\`.`,
+      res.status,
+      parsed,
     );
   }
   if (!res.ok) {
@@ -216,7 +236,11 @@ async function sendAgentRequest(
       [fields.error, fields.message, fields.details]
         .filter((v): v is string => typeof v === "string" && v.length > 0)
         .join(": ") || text;
-    throw new Error(`${method} ${apiPath} failed (${res.status})${detail ? `: ${detail}` : ""}`);
+    throw new AgentRequestError(
+      `${method} ${apiPath} failed (${res.status})${detail ? `: ${detail}` : ""}`,
+      res.status,
+      parsed,
+    );
   }
   if (parsed === undefined && text.length > 0) {
     throw new Error(

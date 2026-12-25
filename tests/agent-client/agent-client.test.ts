@@ -5,6 +5,7 @@
 import { describe, expect, it, mock } from "bun:test";
 
 import {
+  AgentRequestError,
   agentRequest,
   agentRequestNoContent,
   agentApiUrl,
@@ -282,5 +283,34 @@ describe("agentRequestNoContent", () => {
         },
       ),
     ).rejects.toThrow("did not answer with JSON");
+  });
+});
+
+describe("AgentRequestError", () => {
+  it("carries the status and the agent's JSON body", async () => {
+    const err = await agentRequest(target, "POST", "/ai/run", undefined, {
+      fetchImpl: answer(409, '{"ok":false,"code":"SESSION_BUSY","error":"busy"}'),
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AgentRequestError);
+    expect((err as AgentRequestError).status).toBe(409);
+    expect((err as AgentRequestError).body).toEqual({
+      ok: false,
+      code: "SESSION_BUSY",
+      error: "busy",
+    });
+    expect((err as AgentRequestError).message).toBe("POST /ai/run failed (409): busy");
+  });
+
+  it("is also used for a refused key and a missing plugin route", async () => {
+    const refused = await agentRequest(target, "GET", "/x", undefined, {
+      fetchImpl: answer(401, "{}"),
+    }).catch((e: unknown) => e);
+    expect((refused as AgentRequestError).status).toBe(401);
+    const missing = await agentRequest(target, "GET", "/x", undefined, {
+      fetchImpl: answer(404, ""),
+      pluginPackage: "@vibecontrols/vibe-plugin-x",
+    }).catch((e: unknown) => e);
+    expect((missing as AgentRequestError).status).toBe(404);
+    expect((missing as AgentRequestError).body).toBeUndefined();
   });
 });

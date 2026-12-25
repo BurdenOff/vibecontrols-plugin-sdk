@@ -222,6 +222,8 @@ The agent URL comes from `--agent-url`, `AGENT_BASE_URL` / `AGENT_URL`, the host
 
 For a request whose success carries no body the command needs (for example a `DELETE` answered with `204 No Content`), use `agentRequestNoContent(target, method, path, body?, opts?)`. It reports failures exactly like `agentRequest`.
 
+When the agent answers with an error status, both throw `AgentRequestError`, which carries `status` and the parsed JSON `body` (undefined when it was not JSON), so a command can act on the agent's own error code.
+
 ### `providers` — ProviderRegistry façade
 
 ```ts
