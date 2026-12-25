@@ -10,11 +10,26 @@
 import type { HostServices } from "../contract/index.js";
 
 export class TelemetryEmitter {
+  private hostServices: HostServices | undefined;
+
   constructor(
     private readonly pluginName: string,
     private readonly pluginVersion: string,
-    private readonly hostServices?: HostServices,
-  ) {}
+    hostServices?: HostServices,
+  ) {
+    this.hostServices = hostServices;
+  }
+
+  /**
+   * Attach the agent's host services once they exist (BOFF-23576). A plugin
+   * usually creates its emitter in `createPlugin`, before the agent calls
+   * `onServerStart` with `hostServices`; call this from `onInit` instead of
+   * reaching into the emitter. Events emitted before it are dropped, as they
+   * are when the host has no telemetry surface.
+   */
+  attachHostServices(hostServices: HostServices): void {
+    this.hostServices = hostServices;
+  }
 
   /** Emit `eventName` with auto-tagged plugin/version/timestamp. */
   emit(eventName: string, payload?: Record<string, unknown>): void {

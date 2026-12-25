@@ -32,6 +32,10 @@
       "import": "./dist/routes/index.js",
       "types": "./dist/routes/index.d.ts"
     },
+    "./starter": {
+      "import": "./dist/starter/index.js",
+      "types": "./dist/starter/index.d.ts"
+    },
     "./telemetry": {
       "import": "./dist/telemetry/index.js",
       "types": "./dist/telemetry/index.d.ts"
@@ -120,6 +124,7 @@
     "clean": "rm -rf dist coverage .eslintcache",
     "prebuild": "bun run clean",
     "pack:check": "npm pack --dry-run",
+    "starter:check": "bun scripts/check-starter.ts",
     "type:check": "boff gate -- bun check --no-pretty",
     "format": "bun fmt src tests tsdown.config.ts eslint.config.js prettier.config.js",
     "format:check": "bun fmt --check src tests tsdown.config.ts eslint.config.js prettier.config.js",

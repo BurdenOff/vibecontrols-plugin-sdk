@@ -18,6 +18,16 @@ describe("TelemetryEmitter", () => {
     expect(payload.extra).toBe(1);
   });
 
+  it("attachHostServices wires the host after construction (BOFF-23576)", () => {
+    const emit = mock<EmitFn>(() => undefined);
+    const t = new TelemetryEmitter("demo", "1.0.0");
+    t.emit("dropped");
+    t.attachHostServices({ telemetry: { emit } });
+    t.emitReady();
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit.mock.calls[0]?.[0]).toBe("demo.ready");
+  });
+
   it("emitReady emits <plugin>.ready", () => {
     const emit = mock<EmitFn>(() => undefined);
     new TelemetryEmitter("demo", "0", { telemetry: { emit } }).emitReady({ port: 1 });
