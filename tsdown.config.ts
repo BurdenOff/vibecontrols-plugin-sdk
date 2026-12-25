@@ -16,6 +16,7 @@ const entries = [
   "src/desk/testing.ts",
   "src/install/index.ts",
   "src/http/index.ts",
+  "src/agent-client/index.ts",
   "src/providers/index.ts",
   "src/context/index.ts",
   "src/audit/index.ts",

@@ -199,6 +199,27 @@ const client = new HttpClient("https://api.example.com", { timeoutMs: 5000 });
 const data = await client.get<{ ok: boolean }>("/v1/status");
 ```
 
+### `agent-client` — reach the local agent from a plugin's CLI commands
+
+```ts
+import {
+  agentRequest,
+  resolveAgentTarget,
+} from "@vibecontrols/plugin-sdk/agent-client";
+
+// In onCliSetup(program, hostServices), for a command with --agent-url:
+const target = await resolveAgentTarget(opts, hostServices);
+const data = await agentRequest<{ status: Status }>(
+  target,
+  "GET",
+  "/backup/status",
+  undefined,
+  { pluginPackage: "@vibecontrols/vibe-plugin-agent-backup" },
+);
+```
+
+The agent URL comes from `--agent-url`, `AGENT_BASE_URL` / `AGENT_URL`, the host CLI, else `http://localhost:3005`. The key comes from `AGENT_API_KEY`, else the host CLI (`static-api-key:<url>` on agents that serve per-URL keys, else `static-api-key`); a remote URL never gets the local key. Paths are profile-scoped (`/api/profiles/<profile>/...`), and every failure (no agent, 401/403, plugin not loaded, non-JSON, the agent's own error) says what to do next.
+
 ### `providers` — ProviderRegistry façade
 
 ```ts
