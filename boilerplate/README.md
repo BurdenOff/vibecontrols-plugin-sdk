@@ -12,7 +12,7 @@ Extends-able starters for `@vibecontrols/vibe-plugin-*` packages. Copy or extend
 
 ## Quick start
 
-A new plugin starts from the SDK starter: run `vibe plugin create <name> --package-name <your package>`, or call `renderPluginStarter` from `@vibecontrols/plugin-sdk/starter`. The files below are for first-party plugins that share the team's lint and hook setup.
+A new plugin starts from the SDK starter: call `renderPluginStarter` from `@vibecontrols/plugin-sdk/starter` (see the SDK README). `vibe plugin create --package-name`, which renders the same starter from the CLI, arrives with a later agent release. The files below are for first-party plugins that share the team's lint and hook setup.
 
 Then point your `tsconfig.json` and `eslint.config.js` at the bases:
 

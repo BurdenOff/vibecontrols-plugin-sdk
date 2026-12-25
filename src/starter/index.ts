@@ -1,9 +1,10 @@
 /**
  * @vibecontrols/plugin-sdk/starter
  *
- * The one plugin starter (BOFF-23576). `vibe plugin create` renders it, and
- * the SDK's CI builds a project from it on every change, so a new plugin
- * always starts on the current SDK and passes its own checks.
+ * The one plugin starter (BOFF-23576). Plugin authors render it with
+ * `renderPluginStarter` (and `vibe plugin create` will, from a later agent
+ * release), and the SDK's CI builds a project from it on every change, so a
+ * new plugin always starts on the current SDK and passes its own checks.
  *
  * The starter is a plain Bun project an outside author can publish under
  * their own package name: Bun build, `bun check`, `bun fmt`, `bun test`, the

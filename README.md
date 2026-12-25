@@ -257,12 +257,7 @@ const ctx = createMockProfileContext();
 
 ## Start a new plugin
 
-```bash
-vibe plugin create hello --package-name @your-scope/vibe-plugin-hello
-cd vibe-plugin-hello && bun install && bun run sanity
-```
-
-`vibe plugin create` renders the SDK's starter (`@vibecontrols/plugin-sdk/starter`): a Bun project under your own package name that depends on the current SDK, with a plugin that logs a start line (no telemetry), a test using `@vibecontrols/plugin-sdk/testing`, and `sign` / `prepublishOnly` scripts for `vibe plugin key sign`. The SDK's CI builds a project from the starter and runs its checks on every change. You can also render it yourself:
+Render the SDK's starter (`@vibecontrols/plugin-sdk/starter`) with `renderPluginStarter`. It writes a Bun project under your own package name that depends on the current SDK, with a plugin that logs a start line (no telemetry), a test using `@vibecontrols/plugin-sdk/testing`, and `sign` / `prepublishOnly` scripts for `vibe plugin key sign`. The SDK's CI builds a project from the starter and runs its checks on every change.
 
 ```ts
 import { renderPluginStarter } from "@vibecontrols/plugin-sdk/starter";
@@ -275,6 +270,12 @@ for (const file of renderPluginStarter({
 }
 ```
 
+```bash
+cd vibe-plugin-hello && bun install && bun run sanity
+```
+
+`vibe plugin create --package-name`, which renders this same starter from the CLI, arrives with a later agent release (BOFF-23576). Until then, use `renderPluginStarter` as shown above.
+
 A released agent runs a plugin outside `@vibecontrols/*` only when it is signed with a key the person at the machine trusted (`vibe plugin key trust`). See https://docs.vibecontrols.com/developers/building-a-custom-plugin.
 
 ## Compatibility Matrix
@@ -283,7 +284,7 @@ A released agent runs a plugin outside `@vibecontrols/*` only when it is signed 
 | -------------------------- | ------------------------------------------------------- | --------------------------- |
 | `2026.509.1` and later     | `2026.509.1` and later                                  | v2 (`createPlugin` factory) |
 | Releases with `./starter`  | Any agent with contract v2                              | v2                          |
-| Customer plugins (any SDK) | First agent release with `vibe plugin key` (BOFF-25818) | v2, signed by your own key  |
+| Customer plugins (any SDK) | `2026.1225.4` and later (`vibe plugin key`, BOFF-25818) | v2, signed by your own key  |
 
 `TelemetryEmitter.attachHostServices` and `./starter` arrive in the same SDK release (BOFF-23576).
 
