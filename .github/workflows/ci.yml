@@ -89,7 +89,8 @@ jobs:
     # starter's own sanity (format, bun check, bun test, build). A push to main
     # is also an SDK release, so every release is checked.
     name: Starter project
-    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
+    # A public repository: the self-hosted ARC runner groups refuse it.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
