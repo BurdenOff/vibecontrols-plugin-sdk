@@ -1,10 +1,29 @@
-# Shared pre-push sanity gate for vibe-plugin-* packages.
-# Install:
-#   bun add -d lefthook && bunx lefthook install
-# Then either copy this file to lefthook.yml or extend via include.
+# Shared git hooks for vibe-plugin-* packages, the same managed block that
+# @burdenoff/toolchain writes with `boff sync`.
+#
+# Install: copy this file to lefthook.yml. package.template.json already lists
+# lefthook and @burdenoff/toolchain as devDependencies; run
+# `bunx lefthook install` once after `bun install`.
+#
+# pre-commit  boff-staged: `bun fmt --staged`, then `bun lint --staged`. It does
+#             nothing until the package pins Bun 1.5.0 or later.
+# pre-push    `boff sanity --pre-push`: the fast checks only (format, codegen,
+#             lint and type check). Build, tests and coverage run in the
+#             pull request checks, which run every step. Set
+#             BOFF_PRE_PUSH_FULL=1 to run every step for one push, or list the
+#             steps in boff.sanity.prePushSteps in package.json.
+#
+# `boff sync` owns the block between the markers; put other hooks under their
+# own top-level keys.
+
+# >>> boff managed (do not edit)
+pre-commit:
+  commands:
+    boff-staged:
+      run: ./node_modules/.bin/boff staged
 
 pre-push:
-  parallel: false
   commands:
     sanity:
-      run: bun run sanity
+      run: ./node_modules/.bin/boff sanity --pre-push
+# <<< boff managed

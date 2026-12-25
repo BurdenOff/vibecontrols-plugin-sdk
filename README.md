@@ -249,7 +249,7 @@ Downstream plugins can extend the shared configs in `boilerplate/`:
 
 - `tsconfig.base.json` — strict TS + ESM
 - `eslint.config.base.js` — no-any, no-eslint-disable, max-warnings 0
-- `lefthook.base.yml` — pre-push sanity gate
+- `lefthook.base.yml` — the `boff` managed git hooks: staged format and lint on commit, fast sanity checks on push
 - `bunfig.toml` — npm scope wiring
 - `.github/workflows/release.template.yml` — CalVer publish pipeline
 - `package.template.json` — minimal starter package.json
@@ -276,7 +276,9 @@ Key commands:
 
 1. `bun install`
 2. `bun run sanity` must be green (0 errors, 0 warnings). The lefthook
-   pre-push hook runs it too.
+   pre-push hook runs its fast checks (`boff sanity --pre-push`: format, lint
+   and type check); build, tests and coverage run in the pull request checks.
+   `BOFF_PRE_PUSH_FULL=1` runs every step for one push.
 3. Trunk-based: `main` only. Every push to `main` publishes the next free
    CalVer (`YYYY.MDD.PATCH`) to npm with provenance (`.github/workflows/release.yml`);
    `gh workflow run release.yml -f version=YYYY.MDD.PATCH` releases an explicit
