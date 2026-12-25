@@ -72,7 +72,8 @@ export function isLocalAgentUrl(agentUrl: string): boolean {
 
 /**
  * The agent API key for `baseUrl`. For an agent on this machine: the
- * environment, else the key the agent CLI hands out for that agent, else
+ * environment (AGENT_API_KEY, X_AGENT_API_KEY or VIBE_AGENT_API_KEY), else
+ * the key the agent CLI hands out for that agent, else
  * the key of the agent the CLI targets. For a remote URL the local key is
  * never sent; AGENT_API_KEY only with VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1.
  */
@@ -82,13 +83,18 @@ export async function resolveApiKey(
   env: Env = process.env,
 ): Promise<string | undefined> {
   const local = isLocalAgentUrl(baseUrl);
-  const fromEnv = env.AGENT_API_KEY ?? env.X_AGENT_API_KEY;
-  if (fromEnv) {
+  // VIBE_AGENT_API_KEY is the name the backup, plan and code-server
+  // commands documented before this client existed; it is still honoured.
+  const envName = (["AGENT_API_KEY", "X_AGENT_API_KEY", "VIBE_AGENT_API_KEY"] as const).find(
+    (name) => !!env[name],
+  );
+  const fromEnv = envName ? env[envName] : undefined;
+  if (envName && fromEnv) {
     if (local || env.VIBECONTROLS_SEND_API_KEY_TO_REMOTE === "1") {
       return fromEnv;
     }
     throw new Error(
-      `Refusing to send AGENT_API_KEY to ${baseUrl}, which is not this machine. Set VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1 only if you trust that agent, or unset AGENT_API_KEY.`,
+      `Refusing to send ${envName} to ${baseUrl}, which is not this machine. Set VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1 only if you trust that agent, or unset ${envName}.`,
     );
   }
   if (!local) return undefined;

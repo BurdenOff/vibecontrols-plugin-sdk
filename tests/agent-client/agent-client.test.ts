@@ -84,6 +84,25 @@ describe("resolveApiKey", () => {
     ).toBe("env");
   });
 
+  it("still honours VIBE_AGENT_API_KEY, after AGENT_API_KEY", async () => {
+    expect(
+      await resolveApiKey(undefined, "http://localhost:3005", {
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).toBe("legacy");
+    expect(
+      await resolveApiKey(undefined, "http://localhost:3005", {
+        AGENT_API_KEY: "new",
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).toBe("new");
+    await expect(
+      resolveApiKey(undefined, "https://agent.example.com", {
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).rejects.toThrow("Refusing to send VIBE_AGENT_API_KEY");
+  });
+
   it("gives a remote agent no local key", async () => {
     const getConfig = mock(() => Promise.resolve("local"));
     expect(await resolveApiKey({ getConfig }, "https://agent.example.com", {})).toBeUndefined();
