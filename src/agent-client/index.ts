@@ -72,7 +72,8 @@ export function isLocalAgentUrl(agentUrl: string): boolean {
 
 /**
  * The agent API key for `baseUrl`. For an agent on this machine: the
- * environment, else the key the agent CLI hands out for that agent, else
+ * environment (AGENT_API_KEY, X_AGENT_API_KEY or VIBE_AGENT_API_KEY), else
+ * the key the agent CLI hands out for that agent, else
  * the key of the agent the CLI targets. For a remote URL the local key is
  * never sent; AGENT_API_KEY only with VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1.
  */
@@ -82,13 +83,18 @@ export async function resolveApiKey(
   env: Env = process.env,
 ): Promise<string | undefined> {
   const local = isLocalAgentUrl(baseUrl);
-  const fromEnv = env.AGENT_API_KEY ?? env.X_AGENT_API_KEY;
-  if (fromEnv) {
+  // VIBE_AGENT_API_KEY is the name the backup, plan and code-server
+  // commands documented before this client existed; it is still honoured.
+  const envName = (["AGENT_API_KEY", "X_AGENT_API_KEY", "VIBE_AGENT_API_KEY"] as const).find(
+    (name) => !!env[name],
+  );
+  const fromEnv = envName ? env[envName] : undefined;
+  if (envName && fromEnv) {
     if (local || env.VIBECONTROLS_SEND_API_KEY_TO_REMOTE === "1") {
       return fromEnv;
     }
     throw new Error(
-      `Refusing to send AGENT_API_KEY to ${baseUrl}, which is not this machine. Set VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1 only if you trust that agent, or unset AGENT_API_KEY.`,
+      `Refusing to send ${envName} to ${baseUrl}, which is not this machine. Set VIBECONTROLS_SEND_API_KEY_TO_REMOTE=1 only if you trust that agent, or unset ${envName}.`,
     );
   }
   if (!local) return undefined;
@@ -144,18 +150,42 @@ export interface AgentRequestOptions {
   fetchImpl?: typeof fetch;
 }
 
+type AgentMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 /**
- * One request to the agent's API. Failures say what to do next: an agent
- * that does not answer, a missing or wrong key, a plugin the agent has not
- * loaded, an answer that is not JSON, or the agent's own error message.
+ * The agent answered, but with an error status. `status` and the parsed
+ * `body` (undefined when it was not JSON) let a command act on the agent's
+ * own error code, for example a different exit code for a conflict.
  */
-export async function agentRequest<T>(
+export class AgentRequestError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(message: string, status: number, body: unknown) {
+    super(message);
+    this.name = "AgentRequestError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+interface AgentAnswer {
+  /** The parsed JSON body, or undefined when the body was empty. */
+  parsed: unknown;
+}
+
+/**
+ * Sends one request and turns every failure into an error that says what to
+ * do next: an agent that does not answer, a missing or wrong key, a plugin
+ * the agent has not loaded, or the agent's own error message. A successful
+ * answer is returned with its body parsed (undefined when it was empty).
+ */
+async function sendAgentRequest(
   target: AgentTarget,
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  method: AgentMethod,
   apiPath: string,
-  body?: unknown,
-  opts: AgentRequestOptions = {},
-): Promise<T> {
+  body: unknown,
+  opts: AgentRequestOptions,
+): Promise<AgentAnswer> {
   const fetchImpl = opts.fetchImpl ?? fetch;
   let res: Response;
   try {
@@ -176,11 +206,6 @@ export async function agentRequest<T>(
     }
     throw err;
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new Error(
-      `The agent at ${target.baseUrl} refused the request (${res.status}). Run the command on the agent's machine as the user who started it, or set AGENT_API_KEY to the key shown by \`vibe key show --show-secret\`.`,
-    );
-  }
   const text = await res.text().catch(() => "");
   let parsed: unknown;
   try {
@@ -188,9 +213,18 @@ export async function agentRequest<T>(
   } catch {
     parsed = undefined;
   }
+  if (res.status === 401 || res.status === 403) {
+    throw new AgentRequestError(
+      `The agent at ${target.baseUrl} refused the request (${res.status}). Run the command on the agent's machine as the user who started it, or set AGENT_API_KEY to the key shown by \`vibe key show --show-secret\`.`,
+      res.status,
+      parsed,
+    );
+  }
   if (res.status === 404 && opts.pluginPackage && parsed === undefined) {
-    throw new Error(
+    throw new AgentRequestError(
       `The agent at ${target.baseUrl} does not serve ${apiPath}. Install the plugin with \`vibe plugin install ${opts.pluginPackage}\`, then restart the agent with \`vibe restart\`.`,
+      res.status,
+      parsed,
     );
   }
   if (!res.ok) {
@@ -202,12 +236,54 @@ export async function agentRequest<T>(
       [fields.error, fields.message, fields.details]
         .filter((v): v is string => typeof v === "string" && v.length > 0)
         .join(": ") || text;
-    throw new Error(`${method} ${apiPath} failed (${res.status})${detail ? `: ${detail}` : ""}`);
+    throw new AgentRequestError(
+      `${method} ${apiPath} failed (${res.status})${detail ? `: ${detail}` : ""}`,
+      res.status,
+      parsed,
+    );
   }
+  if (parsed === undefined && text.length > 0) {
+    throw new Error(
+      `${method} ${apiPath}: the agent at ${target.baseUrl} did not answer with JSON.`,
+    );
+  }
+  return { parsed };
+}
+
+/**
+ * One request to the agent's API that answers with JSON. Failures say what
+ * to do next: an agent that does not answer, a missing or wrong key, a
+ * plugin the agent has not loaded, an answer that is not JSON, or the
+ * agent's own error message.
+ */
+export async function agentRequest<T>(
+  target: AgentTarget,
+  method: AgentMethod,
+  apiPath: string,
+  body?: unknown,
+  opts: AgentRequestOptions = {},
+): Promise<T> {
+  const { parsed } = await sendAgentRequest(target, method, apiPath, body, opts);
   if (parsed === undefined) {
     throw new Error(
       `${method} ${apiPath}: the agent at ${target.baseUrl} did not answer with JSON.`,
     );
   }
+  // The agent's route defines the answer's shape; the caller names it.
   return parsed as T;
+}
+
+/**
+ * One request to the agent's API whose success carries no body that the
+ * command needs, such as a DELETE answered with 204 No Content. Failures
+ * are reported exactly like agentRequest's.
+ */
+export async function agentRequestNoContent(
+  target: AgentTarget,
+  method: AgentMethod,
+  apiPath: string,
+  body?: unknown,
+  opts: AgentRequestOptions = {},
+): Promise<void> {
+  await sendAgentRequest(target, method, apiPath, body, opts);
 }

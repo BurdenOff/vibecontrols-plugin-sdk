@@ -5,7 +5,9 @@
 import { describe, expect, it, mock } from "bun:test";
 
 import {
+  AgentRequestError,
   agentRequest,
+  agentRequestNoContent,
   agentApiUrl,
   isLocalAgentUrl,
   resolveAgentBaseUrl,
@@ -81,6 +83,25 @@ describe("resolveApiKey", () => {
         VIBECONTROLS_SEND_API_KEY_TO_REMOTE: "1",
       }),
     ).toBe("env");
+  });
+
+  it("still honours VIBE_AGENT_API_KEY, after AGENT_API_KEY", async () => {
+    expect(
+      await resolveApiKey(undefined, "http://localhost:3005", {
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).toBe("legacy");
+    expect(
+      await resolveApiKey(undefined, "http://localhost:3005", {
+        AGENT_API_KEY: "new",
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).toBe("new");
+    await expect(
+      resolveApiKey(undefined, "https://agent.example.com", {
+        VIBE_AGENT_API_KEY: "legacy",
+      }),
+    ).rejects.toThrow("Refusing to send VIBE_AGENT_API_KEY");
   });
 
   it("gives a remote agent no local key", async () => {
@@ -207,5 +228,89 @@ describe("agentRequest", () => {
     );
     expect(seen[0]?.body).toBe('{"a":1}');
     expect((seen[0]?.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+});
+
+describe("agentRequest with an empty answer", () => {
+  it("says the agent did not answer with JSON", async () => {
+    await expect(
+      agentRequest(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(204, ""),
+      }),
+    ).rejects.toThrow("did not answer with JSON");
+  });
+});
+
+describe("agentRequestNoContent", () => {
+  it("accepts 204 No Content", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(204, ""),
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("accepts a JSON answer it does not need", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/gitops/github/auth", undefined, {
+        fetchImpl: answer(200, '{"success":true}'),
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reports failures like agentRequest", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(404, '{"error":"Plan session \'s1\' not found"}'),
+      }),
+    ).rejects.toThrow("DELETE /plan/sessions/s1 failed (404): Plan session 's1' not found");
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(401, "{}"),
+      }),
+    ).rejects.toThrow("vibe key show --show-secret");
+  });
+
+  it("refuses a success answer that is not JSON", async () => {
+    await expect(
+      agentRequestNoContent(
+        target,
+        "POST",
+        "/plan/x",
+        { a: 1 },
+        {
+          fetchImpl: answer(200, "<html>"),
+        },
+      ),
+    ).rejects.toThrow("did not answer with JSON");
+  });
+});
+
+describe("AgentRequestError", () => {
+  it("carries the status and the agent's JSON body", async () => {
+    const err = await agentRequest(target, "POST", "/ai/run", undefined, {
+      fetchImpl: answer(409, '{"ok":false,"code":"SESSION_BUSY","error":"busy"}'),
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AgentRequestError);
+    expect((err as AgentRequestError).status).toBe(409);
+    expect((err as AgentRequestError).body).toEqual({
+      ok: false,
+      code: "SESSION_BUSY",
+      error: "busy",
+    });
+    expect((err as AgentRequestError).message).toBe("POST /ai/run failed (409): busy");
+  });
+
+  it("is also used for a refused key and a missing plugin route", async () => {
+    const refused = await agentRequest(target, "GET", "/x", undefined, {
+      fetchImpl: answer(401, "{}"),
+    }).catch((e: unknown) => e);
+    expect((refused as AgentRequestError).status).toBe(401);
+    const missing = await agentRequest(target, "GET", "/x", undefined, {
+      fetchImpl: answer(404, ""),
+      pluginPackage: "@vibecontrols/vibe-plugin-x",
+    }).catch((e: unknown) => e);
+    expect((missing as AgentRequestError).status).toBe(404);
+    expect((missing as AgentRequestError).body).toBeUndefined();
   });
 });

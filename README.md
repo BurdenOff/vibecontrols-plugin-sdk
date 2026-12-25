@@ -218,7 +218,11 @@ const data = await agentRequest<{ status: Status }>(
 );
 ```
 
-The agent URL comes from `--agent-url`, `AGENT_BASE_URL` / `AGENT_URL`, the host CLI, else `http://localhost:3005`. The key comes from `AGENT_API_KEY`, else the host CLI (`static-api-key:<url>` on agents that serve per-URL keys, else `static-api-key`); a remote URL never gets the local key. Paths are profile-scoped (`/api/profiles/<profile>/...`), and every failure (no agent, 401/403, plugin not loaded, non-JSON, the agent's own error) says what to do next.
+The agent URL comes from `--agent-url`, `AGENT_BASE_URL` / `AGENT_URL`, the host CLI, else `http://localhost:3005`. The key comes from `AGENT_API_KEY` (or the older `VIBE_AGENT_API_KEY`), else the host CLI (`static-api-key:<url>` on agents that serve per-URL keys, else `static-api-key`); a remote URL never gets the local key. Paths are profile-scoped (`/api/profiles/<profile>/...`), and every failure (no agent, 401/403, plugin not loaded, non-JSON, the agent's own error) says what to do next.
+
+For a request whose success carries no body the command needs (for example a `DELETE` answered with `204 No Content`), use `agentRequestNoContent(target, method, path, body?, opts?)`. It reports failures exactly like `agentRequest`.
+
+When the agent answers with an error status, both throw `AgentRequestError`, which carries `status` and the parsed JSON `body` (undefined when it was not JSON), so a command can act on the agent's own error code.
 
 ### `providers` — ProviderRegistry façade
 
