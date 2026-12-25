@@ -262,7 +262,7 @@ vibe plugin create hello --package-name @your-scope/vibe-plugin-hello
 cd vibe-plugin-hello && bun install && bun run sanity
 ```
 
-`vibe plugin create` renders the SDK's starter (`@vibecontrols/plugin-sdk/starter`): a Bun project under your own package name that depends on the current SDK, with a plugin that logs a start line, a test using `@vibecontrols/plugin-sdk/testing`, and `sign` / `prepublishOnly` scripts for `vibe plugin key sign`. The SDK's CI builds a project from the starter and runs its checks on every change. You can also render it yourself:
+`vibe plugin create` renders the SDK's starter (`@vibecontrols/plugin-sdk/starter`): a Bun project under your own package name that depends on the current SDK, with a plugin that logs a start line (no telemetry), a test using `@vibecontrols/plugin-sdk/testing`, and `sign` / `prepublishOnly` scripts for `vibe plugin key sign`. The SDK's CI builds a project from the starter and runs its checks on every change. You can also render it yourself:
 
 ```ts
 import { renderPluginStarter } from "@vibecontrols/plugin-sdk/starter";

@@ -163,22 +163,18 @@ import type {
   VibePluginFactory,
 } from "@vibecontrols/plugin-sdk/contract";
 import { createLifecycleHooks } from "@vibecontrols/plugin-sdk/lifecycle";
-import { TelemetryEmitter } from "@vibecontrols/plugin-sdk/telemetry";
 
 export const PLUGIN_NAME = ${name};
 export const PLUGIN_VERSION = "0.1.0";
 
 export const createPlugin: VibePluginFactory = () => {
-  const telemetry = new TelemetryEmitter(PLUGIN_NAME, PLUGIN_VERSION);
   let host: HostServices | undefined;
 
   const lifecycle = createLifecycleHooks({
     name: PLUGIN_NAME,
     onInit: (hostServices) => {
       host = hostServices;
-      telemetry.attachHostServices(hostServices);
       hostServices.logger?.info?.(PLUGIN_NAME, \`\${PLUGIN_NAME} plugin started\`);
-      telemetry.emitReady();
     },
     onShutdown: (context) => {
       host?.logger?.info?.(
@@ -193,7 +189,7 @@ export const createPlugin: VibePluginFactory = () => {
     version: PLUGIN_VERSION,
     description: ${description},
     tags: [${tag}],
-    capabilities: { storage: "none", telemetry: true },
+    capabilities: { storage: "none" },
     onServerStart: lifecycle.onServerStart,
     onServerStop: lifecycle.onServerStop,
     onNuke: lifecycle.onNuke,
@@ -213,7 +209,7 @@ import {
 import { PLUGIN_NAME, createPlugin } from "../src/index.js";
 
 describe(PLUGIN_NAME, () => {
-  it("logs its start line and reports ready", async () => {
+  it("logs its start line", async () => {
     const host = createMockHostServices();
     const plugin = createPlugin(createMockProfileContext());
     expect(plugin.name).toBe(PLUGIN_NAME);
@@ -224,7 +220,6 @@ describe(PLUGIN_NAME, () => {
       PLUGIN_NAME,
       \`\${PLUGIN_NAME} plugin started\`,
     );
-    expect(host.telemetry?.emit).toHaveBeenCalledTimes(1);
   });
 
   it("logs when it stops", async () => {

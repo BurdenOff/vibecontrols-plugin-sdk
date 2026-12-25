@@ -51,7 +51,9 @@ describe("renderPluginStarter (BOFF-23576)", () => {
   it("attaches the lifecycle hooks and has no type workarounds", () => {
     const index = file(files, "src/index.ts");
     expect(index).toContain("onServerStart: lifecycle.onServerStart");
-    expect(index).toContain("telemetry.attachHostServices(hostServices)");
+    expect(index).toContain("host = hostServices;");
+    // The agent sends no usage data (BOFF-25840); the starter does not ask for telemetry.
+    expect(index).not.toContain("telemetry");
     expect(index).toContain('PLUGIN_NAME = "hello"');
     expect(index).not.toMatch(/as never|as any|as unknown|ts-ignore|eslint-disable/);
   });
