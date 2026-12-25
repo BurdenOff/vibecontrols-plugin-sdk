@@ -6,6 +6,7 @@ import { describe, expect, it, mock } from "bun:test";
 
 import {
   agentRequest,
+  agentRequestNoContent,
   agentApiUrl,
   isLocalAgentUrl,
   resolveAgentBaseUrl,
@@ -207,5 +208,60 @@ describe("agentRequest", () => {
     );
     expect(seen[0]?.body).toBe('{"a":1}');
     expect((seen[0]?.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+});
+
+describe("agentRequest with an empty answer", () => {
+  it("says the agent did not answer with JSON", async () => {
+    await expect(
+      agentRequest(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(204, ""),
+      }),
+    ).rejects.toThrow("did not answer with JSON");
+  });
+});
+
+describe("agentRequestNoContent", () => {
+  it("accepts 204 No Content", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(204, ""),
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("accepts a JSON answer it does not need", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/gitops/github/auth", undefined, {
+        fetchImpl: answer(200, '{"success":true}'),
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("reports failures like agentRequest", async () => {
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(404, '{"error":"Plan session \'s1\' not found"}'),
+      }),
+    ).rejects.toThrow("DELETE /plan/sessions/s1 failed (404): Plan session 's1' not found");
+    await expect(
+      agentRequestNoContent(target, "DELETE", "/plan/sessions/s1", undefined, {
+        fetchImpl: answer(401, "{}"),
+      }),
+    ).rejects.toThrow("vibe key show --show-secret");
+  });
+
+  it("refuses a success answer that is not JSON", async () => {
+    await expect(
+      agentRequestNoContent(
+        target,
+        "POST",
+        "/plan/x",
+        { a: 1 },
+        {
+          fetchImpl: answer(200, "<html>"),
+        },
+      ),
+    ).rejects.toThrow("did not answer with JSON");
   });
 });

@@ -144,18 +144,26 @@ export interface AgentRequestOptions {
   fetchImpl?: typeof fetch;
 }
 
+type AgentMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+interface AgentAnswer {
+  /** The parsed JSON body, or undefined when the body was empty. */
+  parsed: unknown;
+}
+
 /**
- * One request to the agent's API. Failures say what to do next: an agent
- * that does not answer, a missing or wrong key, a plugin the agent has not
- * loaded, an answer that is not JSON, or the agent's own error message.
+ * Sends one request and turns every failure into an error that says what to
+ * do next: an agent that does not answer, a missing or wrong key, a plugin
+ * the agent has not loaded, or the agent's own error message. A successful
+ * answer is returned with its body parsed (undefined when it was empty).
  */
-export async function agentRequest<T>(
+async function sendAgentRequest(
   target: AgentTarget,
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  method: AgentMethod,
   apiPath: string,
-  body?: unknown,
-  opts: AgentRequestOptions = {},
-): Promise<T> {
+  body: unknown,
+  opts: AgentRequestOptions,
+): Promise<AgentAnswer> {
   const fetchImpl = opts.fetchImpl ?? fetch;
   let res: Response;
   try {
@@ -204,10 +212,48 @@ export async function agentRequest<T>(
         .join(": ") || text;
     throw new Error(`${method} ${apiPath} failed (${res.status})${detail ? `: ${detail}` : ""}`);
   }
+  if (parsed === undefined && text.length > 0) {
+    throw new Error(
+      `${method} ${apiPath}: the agent at ${target.baseUrl} did not answer with JSON.`,
+    );
+  }
+  return { parsed };
+}
+
+/**
+ * One request to the agent's API that answers with JSON. Failures say what
+ * to do next: an agent that does not answer, a missing or wrong key, a
+ * plugin the agent has not loaded, an answer that is not JSON, or the
+ * agent's own error message.
+ */
+export async function agentRequest<T>(
+  target: AgentTarget,
+  method: AgentMethod,
+  apiPath: string,
+  body?: unknown,
+  opts: AgentRequestOptions = {},
+): Promise<T> {
+  const { parsed } = await sendAgentRequest(target, method, apiPath, body, opts);
   if (parsed === undefined) {
     throw new Error(
       `${method} ${apiPath}: the agent at ${target.baseUrl} did not answer with JSON.`,
     );
   }
+  // The agent's route defines the answer's shape; the caller names it.
   return parsed as T;
+}
+
+/**
+ * One request to the agent's API whose success carries no body that the
+ * command needs, such as a DELETE answered with 204 No Content. Failures
+ * are reported exactly like agentRequest's.
+ */
+export async function agentRequestNoContent(
+  target: AgentTarget,
+  method: AgentMethod,
+  apiPath: string,
+  body?: unknown,
+  opts: AgentRequestOptions = {},
+): Promise<void> {
+  await sendAgentRequest(target, method, apiPath, body, opts);
 }
