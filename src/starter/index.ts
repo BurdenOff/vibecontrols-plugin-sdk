@@ -238,14 +238,27 @@ describe(PLUGIN_NAME, () => {
 }
 
 function readme(o: Required<PluginStarterOptions>): string {
-  const scope = o.packageName.startsWith("@")
-    ? `${o.packageName.slice(0, o.packageName.indexOf("/"))}/*`
-    : o.packageName;
+  const scoped = o.packageName.startsWith("@");
+  const scope = scoped ? `${o.packageName.slice(0, o.packageName.indexOf("/"))}/*` : o.packageName;
+  // `vibe plugin key generate` and `vibe plugin key sign` name the key after
+  // the npm scope by default; an unscoped package names its key itself.
+  const keyId = scoped ? o.packageName.slice(1, o.packageName.indexOf("/")) : o.pluginName;
+  const keyFile = `~/.vibe-plugin-keys/${keyId}`;
+  const generate = scoped
+    ? "vibe plugin key generate            # once: ~/.vibe-plugin-keys/" +
+      keyId +
+      ".private.pem and .public.pem"
+    : `vibe plugin key generate ${keyId}      # once: ${keyFile}.private.pem and .public.pem`;
+  const sign = scoped
+    ? "bun run build && bun run sign       # writes vibe-plugin.sig.json"
+    : `export VIBE_PLUGIN_SIGNING_KEY_FILE=${keyFile}.private.pem   # sign and npm publish read it
+bun run build && bun run sign       # writes vibe-plugin.sig.json`;
   return `# ${o.packageName}
 
 ${o.description}
 
 Built on [\`@vibecontrols/plugin-sdk\`](https://www.npmjs.com/package/@vibecontrols/plugin-sdk) ${o.sdkVersion}.
+Needs [Bun](https://bun.sh) 1.4.4 or later (\`bun upgrade\`): older Bun cannot run \`bun fmt\` and \`bun check\`.
 
 ## Develop
 
@@ -260,8 +273,8 @@ The agent runs only signed plugins. Sign with your own key and trust that key
 on each machine that should run the plugin:
 
 \`\`\`bash
-vibe plugin key generate            # once: ~/.vibe-plugin-keys/<id>.private.pem and .public.pem
-bun run build && bun run sign       # writes vibe-plugin.sig.json
+${generate}
+${sign}
 
 # Try it before publishing:
 npm pack
@@ -271,7 +284,7 @@ bun add -g ./<the .tgz file npm pack printed>
 npm publish
 
 # On each machine, in a terminal at that machine:
-vibe plugin key trust ~/.vibe-plugin-keys/<id>.public.pem --scope "${scope}"
+vibe plugin key trust ${keyFile}.public.pem --scope "${scope}"
 vibe plugin install ${o.packageName}
 \`\`\`
 
