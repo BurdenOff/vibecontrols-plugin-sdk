@@ -215,7 +215,6 @@
         "src",
         "tests",
         "tsdown.config.ts",
-        "eslint.config.js",
         "prettier.config.js"
       ]
     },
