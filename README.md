@@ -327,7 +327,7 @@ Key commands:
    CalVer (`YYYY.MDD.PATCH`) to npm with provenance (`.github/workflows/release.yml`);
    `gh workflow run release.yml -f version=YYYY.MDD.PATCH` releases an explicit
    version. The release and PR workflows are vendored from
-   `algoshred/ci-workflows` (`.github/ci-workflows-vendor.json` lists them),
+   `BurdenOff/ci-workflows` (`.github/ci-workflows-vendor.json` lists them),
    because a public repository cannot call private reusable workflows.
 4. Integration docs: [`docs/integration/`](./docs/integration/) — start with [`INDEX.md`](./docs/integration/INDEX.md).
 
